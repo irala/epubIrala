@@ -43,7 +43,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                         uri,
                         android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
-                } catch (_: SecurityException) { /* URI may already be persisted */ }
+                } catch (e: SecurityException) {
+                    android.util.Log.w("LibraryViewModel",
+                        "Could not take persistable URI permission for $uri", e)
+                }
 
                 val metadata = EpubParser.parse(resolver, uri)
                 val bookId   = UUID.randomUUID().toString()

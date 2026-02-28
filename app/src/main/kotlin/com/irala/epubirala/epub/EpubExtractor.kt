@@ -47,13 +47,16 @@ object EpubExtractor {
      * Skips directory entries and sanitises entry names to prevent path traversal.
      */
     fun extractStream(stream: InputStream, outDir: File) {
+        val outCanonical = outDir.canonicalPath
         ZipInputStream(stream).use { zis ->
             var entry = zis.nextEntry
             while (entry != null) {
                 if (!entry.isDirectory) {
-                    val sanitised = sanitisePath(entry.name)
-                    if (sanitised != null) {
-                        val outFile = File(outDir, sanitised)
+                    val outFile = File(outDir, entry.name.replace('\\', '/'))
+                    // Guard against path traversal: ensure the resolved path
+                    // still lives inside outDir.
+                    if (outFile.canonicalPath.startsWith(outCanonical + File.separator) ||
+                        outFile.canonicalPath == outCanonical) {
                         outFile.parentFile?.mkdirs()
                         outFile.outputStream().use { zis.copyTo(it) }
                     }
@@ -62,15 +65,6 @@ object EpubExtractor {
                 entry = zis.nextEntry
             }
         }
-    }
-
-    /**
-     * Returns a safe relative path, or null if the entry tries to escape the
-     * target directory via ".." components.
-     */
-    private fun sanitisePath(name: String): String? {
-        val normalised = name.replace('\\', '/')
-        return if (normalised.split('/').any { it == ".." }) null else normalised
     }
 
     /**

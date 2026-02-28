@@ -318,8 +318,11 @@ private fun injectStyles(webView: WebView, nightMode: Boolean, fontSizePx: Int) 
         }
         a { color: $link !important; }
         img { max-width: 100% !important; height: auto !important; }
-    """.trimIndent().replace("\n", " ")
+    """.trimIndent()
 
+    // Pass the CSS via a JSON-encoded string to avoid any injection risk from
+    // special characters (quotes, backslashes, etc.) inside the CSS text.
+    val cssJson = org.json.JSONObject.quote(css)
     val js = """
         (function(){
           var existing = document.getElementById('__epubirala_style__');
@@ -327,7 +330,7 @@ private fun injectStyles(webView: WebView, nightMode: Boolean, fontSizePx: Int) 
           var s = document.createElement('style');
           s.id = '__epubirala_style__';
           s.type = 'text/css';
-          s.innerHTML = '$css';
+          s.innerHTML = $cssJson;
           document.head.appendChild(s);
         })();
     """.trimIndent()
